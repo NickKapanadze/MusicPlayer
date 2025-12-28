@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Connected Devices</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .stats-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #2a5298;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .devices-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .devices-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .devices-title {
+            font-size: 24px;
+            color: #333;
+            margin: 0;
+        }
+        
+        .refresh-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #44ff44;
+            box-shadow: 0 0 8px rgba(68, 255, 68, 0.8);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .devices-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .device-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            color: white;
+            transition: transform 0.2s;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .device-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .device-id {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            word-break: break-all;
+        }
+        
+        .device-info {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .device-status {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #44ff44;
+            margin-right: 5px;
+            box-shadow: 0 0 5px rgba(68, 255, 68, 0.8);
+        }
+        .device-status.disconnected {
+            background-color: #ff4444;
+            box-shadow: 0 0 6px rgba(255, 68, 68, 0.8);
+        }
+        
+        .no-devices {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 18px;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .admin-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #44ff44;
+            box-shadow: 0 0 8px rgba(68, 255, 68, 0.8);
+        }
+        
+        .admin-indicator.disconnected {
+            background-color: #ff4444;
+            box-shadow: 0 0 8px rgba(255, 68, 68, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status">
+        <div class="admin-indicator" id="adminIndicator"></div>
+        <span id="adminStatus">Connecting...</span>
+    </div>
+    
+    <div class="container">
+        <h1>🖥️ Admin Dashboard - Device Monitor</h1>
+        
+        <div class="stats-panel">
+            <div class="stat-item">
+                <div class="stat-value" id="totalDevices">0</div>
+                <div class="stat-label">Connected Devices</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="lastUpdate">--:--:--</div>
+                <div class="stat-label">Last Update</div>
+            </div>
+        </div>
+        
+        <div class="devices-panel">
+            <div class="devices-header">
+                <h2 class="devices-title">Connected Devices</h2>
+                <div>
+                    <span class="refresh-indicator"></span>
+                    <span style="color: #666; font-size: 14px; margin-left: 5px;">Live</span>
+                </div>
+            </div>
+            
+            <div class="devices-list" id="devicesList">
+                <div class="no-devices">Waiting for device connections...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let socket = null;
+        
+        // Connect to server
+        function connectAdmin() {
+            socket = io();
+            
+            socket.on('connect', function() {
+                console.log('Admin connected to server');
+                updateAdminStatus(true);
+                
+                // Request current device list
+                socket.emit('request_devices');
+            });
+            
+            socket.on('disconnect', function() {
+                console.log('Admin disconnected from server');
+                updateAdminStatus(false);
+            });
+            
+            // Listen for device updates
+            socket.on('device_update', function(data) {
+                updateDeviceList(data.devices);
+                updateLastUpdate();
+            });
+            
+            socket.on('connect_error', function(error) {
+                console.error('Connection error:', error);
+                updateAdminStatus(false);
+            });
+        }
+        
+        function updateAdminStatus(connected) {
+            const indicator = document.getElementById('adminIndicator');
+            const status = document.getElementById('adminStatus');
+            
+            if (connected) {
+                indicator.classList.remove('disconnected');
+                status.textContent = 'Admin Connected';
+            } else {
+                indicator.classList.add('disconnected');
+                status.textContent = 'Disconnected';
+            }
+        }
+        
+        function updateDeviceList(devices) {
+            const devicesList = document.getElementById('devicesList');
+            const totalDevices = document.getElementById('totalDevices');
+            
+            totalDevices.textContent = devices.length;
+            
+            if (devices.length === 0) {
+                devicesList.innerHTML = '<div class="no-devices">No devices connected</div>';
+                return;
+            }
+            
+            devicesList.innerHTML = '';
+            
+            devices.forEach(function(device) {
+                const deviceCard = document.createElement('div');
+                deviceCard.className = 'device-card';
+
+                // status dot color
+                const statusClass = (device.status === 'connected') ? 'device-status' : 'device-status disconnected';
+
+                deviceCard.innerHTML = `
+                    <div class="device-id">
+                        <span class="${statusClass}"></span>
+                        Device ID: ${device.id}
+                    </div>
+                    <div class="device-info">
+                        IP: ${device.ip || 'unknown'}
+                    </div>
+                    <div class="device-info">
+                        Connected: ${device.connected_at || 'N/A'}
+                    </div>
+                    <div class="device-info">
+                        Status: ${device.status}
+                    </div>
+                `;
+                devicesList.appendChild(deviceCard);
+            });
+        }
+        
+        function updateLastUpdate() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('lastUpdate').textContent = timeString;
+        }
+        
+        // Connect when page loads
+        window.onload = function() {
+            connectAdmin();
+        };
+    </script>
+</body>
+</html>

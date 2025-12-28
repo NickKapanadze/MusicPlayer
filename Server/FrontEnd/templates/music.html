@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Music Downloads</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding-bottom: 140px; /* Space for fixed player */
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1, h2, h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        h1 {
+            text-align: center;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .download-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 300px;
+            padding: 15px 20px;
+            border: 2px solid #e1e8ed;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .download-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .download-btn:active {
+            transform: translateY(0);
+        }
+
+        .status {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #cce7ff;
+            color: #004085;
+            border: 1px solid #b3d7ff;
+        }
+
+        .files-section h3 {
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .files-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .file-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            background: #f8f9ff;
+        }
+
+        .file-item.playing {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+
+        .file-author {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 2px;
+            font-style: italic;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .file-item.playing .file-size {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .play-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #667eea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            margin-left: 15px;
+        }
+
+        .file-item:hover .play-icon {
+            background: #5a67d8;
+            transform: scale(1.1);
+        }
+
+        .file-item.playing .play-icon {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .no-files {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+            font-size: 18px;
+            background: white;
+            border-radius: 10px;
+            border: 2px dashed #e1e8ed;
+        }
+
+        /* Audio Player */
+        .player-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+
+        .player-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .current-song-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .current-song-title {
+            font-weight: 600;
+            font-size: 18px;
+            margin-bottom: 4px;
+            color: #2c3e50;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .current-song-status {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .audio-controls {
+            flex: 2;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        audio {
+            width: 100%;
+            height: 40px;
+            border-radius: 20px;
+            background: #f1f3f4;
+            outline: none;
+        }
+
+        audio::-webkit-media-controls-panel {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border-radius: 20px;
+        }
+
+        audio::-webkit-media-controls-current-time-display,
+        audio::-webkit-media-controls-time-remaining-display {
+            color: white;
+            font-weight: 500;
+        }
+
+        audio::-webkit-media-controls-timeline {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+
+        audio::-webkit-media-controls-play-button,
+        audio::-webkit-media-controls-pause-button {
+            background: white;
+            border-radius: 50%;
+            color: #667eea;
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .download-section {
+                flex-direction: column;
+            }
+
+            input[type="text"] {
+                min-width: auto;
+            }
+
+            .player-content {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .audio-controls {
+                width: 100%;
+            }
+        }
+
+        .search-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 25px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        #searchInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-btn {
+            padding: 12px 24px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .search-btn:active {
+            transform: translateY(0);
+        }
+
+        .search-results {
+            margin-bottom: 30px;
+        }
+
+        .result-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .result-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .result-thumbnail {
+            width: 80px;
+            height: 60px;
+            border-radius: 8px;
+            object-fit: cover;
+            margin-right: 15px;
+        }
+
+        .result-info {
+            flex: 1;
+        }
+
+        .result-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 4px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .result-channel {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .result-duration {
+            color: #95a5a6;
+            font-size: 14px;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .download-btn {
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            color: white;
+        }
+
+        .download-btn:hover {
+            background: linear-gradient(45deg, #229954, #27ae60);
+            transform: translateY(-1px);
+        }
+
+        .queue-btn {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .queue-btn:hover {
+            background: linear-gradient(45deg, #e67e22, #d35400);
+            transform: translateY(-1px);
+        }
+
+        .play-btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .play-btn:hover {
+            background: linear-gradient(45deg, #2980b9, #21618c);
+            transform: translateY(-1px);
+        }
+
+        .error-btn {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .error-btn:hover {
+            background: linear-gradient(45deg, #c0392b, #a93226);
+            transform: translateY(-1px);
+        }
+    </style>
+    </head>
+<body>
+    <div class="container">
+        <h1>🎵 Music Downloader</h1>
+
+        <div class="panel">
+            <h2>Search YouTube</h2>
+            <div class="search-section">
+                <input id="searchInput" type="text" placeholder="Search for music..." />
+                <button class="search-btn" id="searchBtn">Search</button>
+            </div>
+            <div id="status" class="status"></div>
+            <div id="searchResults" class="search-results"></div>
+
+            <div class="files-section">
+                <h3>Available Songs</h3>
+                <div id="filesArea">
+                    <div class="no-files">
+                        <div class="loading"></div>
+                        <p>Loading...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="player-container">
+        <div class="player-content">
+            <div class="current-song-info">
+                <div class="current-song-title" id="currentSong">No song selected</div>
+                <div class="current-song-status" id="playerStatus">Ready to play</div>
+            </div>
+            <div class="audio-controls">
+                <audio id="mainPlayer" controls preload="none">
+                    Your browser does not support the audio element.
+                </audio>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSongName = '';
+        let currentFileItem = null;
+
+        async function listFiles(){
+            const res = await fetch('/files');
+            const j = await res.json();
+            const area = document.getElementById('filesArea');
+
+            // Remove playing class from previous item
+            if (currentFileItem) {
+                currentFileItem.classList.remove('playing');
+            }
+
+            if(!j.files || j.files.length === 0){
+                area.innerHTML = '<div class="no-files">No songs yet. Add a URL above to get started!</div>';
+                return;
+            }
+
+            const ul = document.createElement('ul');
+            ul.className = 'files-list';
+
+            j.files.forEach(f => {
+                const li = document.createElement('li');
+                li.className = 'file-item';
+
+                // Check if this is the currently playing song
+                if (`${f.id}.flac` === currentSongName) {
+                    li.classList.add('playing');
+                    currentFileItem = li;
+                }
+
+                li.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-name">${f.title}</div>
+                        <div class="file-author">${f.author || 'Unknown'}</div>
+                        <div class="file-size">${Math.round(f.size/1024/1024 * 10)/10} MB</div>
+                    </div>
+                    <div class="play-icon">▶</div>
+                `;
+
+                li.onclick = () => playSong(`${f.id}.flac`, li);
+                ul.appendChild(li);
+            });
+
+            area.innerHTML = '';
+            area.appendChild(ul);
+        }
+
+        function playSong(filename, fileItem) {
+            const player = document.getElementById('mainPlayer');
+            const currentSong = document.getElementById('currentSong');
+            const playerStatus = document.getElementById('playerStatus');
+
+            // Update UI
+            if (currentFileItem) {
+                currentFileItem.classList.remove('playing');
+            }
+            if (fileItem) {
+                fileItem.classList.add('playing');
+                currentFileItem = fileItem;
+            }
+
+            // Stop current playback
+            player.pause();
+            player.currentTime = 0;
+
+            // Set new source
+            player.src = `/stream/${encodeURIComponent(filename)}`;
+            currentSongName = filename;
+
+            // Extract music ID from filename (remove .flac extension)
+            const musicId = filename.replace('.flac', '');
+
+            // Load metadata
+            loadMusicMetadata(musicId);
+
+            // Handle loading states
+            player.onloadedmetadata = () => {
+                playerStatus.textContent = 'Ready to play';
+            };
+
+            player.onplay = () => {
+                playerStatus.textContent = 'Playing';
+            };
+
+            player.onpause = () => {
+                if (player.currentTime > 0 && !player.ended) {
+                    playerStatus.textContent = 'Paused';
+                }
+            };
+
+            player.onended = () => {
+                playerStatus.textContent = 'Finished';
+            };
+
+            player.onerror = () => {
+                playerStatus.textContent = 'Error loading song';
+            };
+
+            // Start playing
+            player.play().catch(e => {
+                console.error('Playback failed:', e);
+                playerStatus.textContent = 'Failed to play';
+                alert('Failed to play song. Check console for details.');
+            });
+        }
+
+        async function loadMusicMetadata(musicId) {
+            try {
+                const response = await fetch(`/music/${musicId}`);
+                const metadata = await response.json();
+
+                if (metadata.title) {
+                    const currentSong = document.getElementById('currentSong');
+                    const playerStatus = document.getElementById('playerStatus');
+
+                    let displayText = metadata.title;
+                    if (metadata.author) {
+                        displayText += ` - ${metadata.author}`;
+                    }
+                    if (metadata.album) {
+                        displayText += ` (${metadata.album})`;
+                    }
+
+                    currentSong.textContent = displayText;
+                    playerStatus.textContent = 'Loading...';
+                }
+            } catch (e) {
+                console.error('Failed to load metadata:', e);
+            }
+        }
+
+        function showStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 5000);
+        }
+
+        // Make sure search elements exist before adding listeners
+        function initSearch() {
+            console.log('initSearch called, document.readyState:', document.readyState);
+            alert('initSearch called!'); // Debug alert
+
+            try {
+                const searchBtn = document.getElementById('searchBtn');
+                const searchInput = document.getElementById('searchInput');
+
+                console.log('Search elements found:', {searchBtn: !!searchBtn, searchInput: !!searchInput});
+                alert('Search elements found: searchBtn=' + (!!searchBtn) + ', searchInput=' + (!!searchInput));
+
+                if (searchBtn && searchInput) {
+                    console.log('Search elements found, adding listeners');
+                    alert('Adding event listeners...');
+
+                    // Add search button event listener
+                    searchBtn.addEventListener('click', async ()=>{
+                        console.log('Search button clicked');
+                        alert('Search button clicked!'); // Debug alert
+                        const query = document.getElementById('searchInput').value.trim();
+                        console.log('Search query:', query);
+                    if(!query) {
+                        showStatus('Please enter a search term', 'error');
+                        return;
+                    }
+
+                    const btn = document.getElementById('searchBtn');
+                    const originalText = btn.textContent;
+                    btn.textContent = 'Searching...';
+                    btn.disabled = true;
+
+                    try {
+                        console.log('Making fetch request to /search');
+                        const res = await fetch('/search', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query})});
+                        console.log('Fetch response status:', res.status);
+                        const j = await res.json();
+                        console.log('Search response:', j);
+                        if(j.error) {
+                            showStatus('Search error: ' + j.error, 'error');
+                        } else {
+                            console.log('Displaying', j.results.length, 'results');
+                            displaySearchResults(j.results);
+                            showStatus('Search completed!', 'success');
+                        }
+                    } catch (e) {
+                        console.error('Search error:', e);
+                        showStatus('Network error occurred', 'error');
+                    } finally {
+                        btn.textContent = originalText;
+                        btn.disabled = false;
+                    }
+                });
+
+                // Allow Enter key in search input
+                searchInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        console.log('Enter key pressed in search input');
+                        document.getElementById('searchBtn').click();
+                    }
+                });
+
+            } else {
+                console.error('Search elements not found:', {searchBtn, searchInput});
+            }
+        }
+
+        // Initialize search when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initSearch);
+        } else {
+            initSearch();
+        }
+
+        function displaySearchResults(results) {
+            const container = document.getElementById('searchResults');
+            container.innerHTML = '';
+
+            if (!results || results.length === 0) {
+                container.innerHTML = '<p>No results found</p>';
+                return;
+            }
+
+            results.forEach((result, index) => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+
+                // Format duration
+                const duration = formatDuration(result.duration);
+
+                item.innerHTML = `
+                    <img src="${result.thumbnail}" alt="${result.title}" class="result-thumbnail" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA4MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZGRkIi8+Cjx0ZXh0IHg9IjQwIiB5PSIzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iMC4zZW0iPk5vIEltYWdlPC90ZXh0Pgo8L3N2Zz4='">
+                    <div class="result-info">
+                        <div class="result-title">${result.title}</div>
+                        <div class="result-channel">${result.channel}</div>
+                        <div class="result-duration">${duration}</div>
+                    </div>
+                    <div class="result-actions">
+                        ${result.downloaded ?
+                            `<button class="action-btn play-btn" data-music-id="${result.existing_id}">
+                                ▶️ Play
+                            </button>` :
+                            `<button class="action-btn download-btn" data-video-id="${result.id}" data-url="${result.url}">
+                                ⬇️ Download
+                            </button>`
+                        }
+                    </div>
+                `;
+
+                container.appendChild(item);
+            });
+
+            console.log('Results displayed, adding event listeners');
+            document.querySelectorAll('.download-btn').forEach(btn => {
+                btn.addEventListener('click', handleDownload);
+            });
+
+            // Add event listeners to play buttons
+            document.querySelectorAll('.play-btn').forEach(btn => {
+                btn.addEventListener('click', handlePlay);
+            });
+        }
+
+        function handlePlay(e) {
+            const btn = e.target;
+            const musicId = btn.dataset.musicId;
+            playSong(`${musicId}.flac`);
+        }
+
+        function formatDuration(seconds) {
+            if (!seconds || seconds === 0) return '0:00';
+
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            if (hours > 0) {
+                return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            } else {
+                return `${minutes}:${secs.toString().padStart(2, '0')}`;
+            }
+        }
+
+        async function handleDownload(e) {
+            const btn = e.target;
+            const videoId = btn.dataset.videoId;
+            const url = btn.dataset.url;
+
+            const originalText = btn.textContent;
+            btn.textContent = 'Downloading...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/download', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url, video_id: videoId})});
+                const j = await res.json();
+                if(j.error) {
+                    showStatus('Error: ' + j.error, 'error');
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                } else if (j.message === 'Already exists') {
+                    showStatus('Song already downloaded!', 'success');
+                    // Change button to play button
+                    btn.textContent = '✅ Downloaded';
+                    btn.className = 'action-btn play-btn';
+                    btn.dataset.musicId = j.existing_id;
+                    btn.onclick = () => playSong(`${j.existing_id}.flac`);
+                    btn.disabled = false;
+                    // Refresh file list
+                    setTimeout(listFiles, 1000);
+                } else {
+                    showStatus('Download queued successfully!', 'success');
+                    // Start polling for status updates
+                    pollDownloadStatus(videoId, btn);
+                }
+            } catch (e) {
+                showStatus('Network error occurred', 'error');
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function pollDownloadStatus(videoId, btn) {
+            const checkStatus = async () => {
+                try {
+                    const res = await fetch(`/status/${videoId}`);
+                    const status = await res.json();
+
+                    if (status.status === 'completed') {
+                        btn.textContent = '✅ Downloaded';
+                        btn.className = 'action-btn play-btn';
+                        btn.onclick = () => playSong(status.filename);
+                        setTimeout(listFiles, 1000);
+                    } else if (status.status === 'error') {
+                        btn.textContent = '❌ Error';
+                        btn.className = 'action-btn error-btn';
+                        btn.disabled = false;
+                        showStatus('Download failed: ' + status.error, 'error');
+                    } else {
+                        // Still downloading, check again in 2 seconds
+                        setTimeout(checkStatus, 2000);
+                    }
+                } catch (e) {
+                    console.error('Status check failed:', e);
+                    setTimeout(checkStatus, 2000);
+                }
+            };
+
+            checkStatus();
+        }
+
+        // refresh list periodically (reduced frequency to avoid spam)
+        listFiles();
+        setInterval(listFiles, 30000); // Changed from 5000ms to 30000ms (30 seconds)
+    </script>
+</body>
+</html>

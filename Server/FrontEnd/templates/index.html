@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome!</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #333;
+        }
+        h1, p{
+            color: #f4f4f4;
+        }
+        
+        .connection-panel {
+            background-color: #444;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-width: 400px;
+        }
+        
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 10px;
+            background-color: #ff4444; /* Red for disconnected */
+            box-shadow: 0 0 10px rgba(255, 68, 68, 0.8);
+            transition: all 0.3s ease;
+        }
+        
+        .status-indicator.connected {
+            background-color: #44ff44; /* Green for connected */
+            box-shadow: 0 0 10px rgba(68, 255, 68, 0.8);
+        }
+        
+        .status-text {
+            color: #f4f4f4;
+            display: inline-block;
+            vertical-align: middle;
+            font-size: 18px;
+        }
+        
+        .connect-button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 15px;
+            transition: background-color 0.3s;
+        }
+        
+        .connect-button:hover {
+            background-color: #45a049;
+        }
+        
+        .connect-button:disabled {
+            background-color: #888;
+            cursor: not-allowed;
+        }
+        
+        .disconnect-button {
+            background-color: #f44336;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 15px;
+            transition: background-color 0.3s;
+        }
+        
+        .disconnect-button:hover {
+            background-color: #da190b;
+        }
+    </style>
+</head>
+<body>
+    <h1>Welcome to the SAGIT Server!</h1>
+    <p>You are not authorized to view this page.</p>
+
+    <a href="/music">Music</a>
+
+    <div class="connection-panel">
+        <div>
+            <span class="status-indicator" id="statusIndicator"></span>
+            <span class="status-text" id="statusText">Disconnected</span>
+        </div>
+        <button class="connect-button" id="connectButton" onclick="connectToServer()">Connect</button>
+        <button class="disconnect-button" id="disconnectButton" onclick="disconnectFromServer()" style="display: none;">Disconnect</button>
+    </div>
+
+    <script>
+        let socket = null;
+        let isConnected = false;
+
+        function connectToServer() {
+            if (socket && isConnected) {
+                return;
+            }
+
+            // Create socket connection
+            socket = io();
+
+            // Handle successful connection
+            socket.on('connect', function() {
+                isConnected = true;
+                updateStatus(true);
+                console.log('Connected to server');
+
+                // Ensure we have a persistent device_id for this client
+                let deviceId = localStorage.getItem('device_id');
+                if (!deviceId) {
+                    // Ask the user for an identifier; could be auto-generated instead
+                    deviceId = prompt('Enter device ID (leave blank to use IP):', '') || null;
+                    if (deviceId) localStorage.setItem('device_id', deviceId);
+                }
+
+                // Register with the server so the server can preserve identity across reconnects
+                socket.emit('register', { device_id: deviceId });
+            });
+
+            // Handle connection status updates
+            socket.on('connection_status', function(data) {
+                if (data.status === 'connected') {
+                    // server may return the resolved device_id
+                    if (data.device_id) {
+                        // store resolved id locally
+                        try { if (data.device_id) localStorage.setItem('device_id', data.device_id); } catch(e){}
+                    }
+                    updateStatus(true);
+                }
+            });
+
+            // Handle disconnection
+            socket.on('disconnect', function() {
+                isConnected = false;
+                updateStatus(false);
+                console.log('Disconnected from server');
+            });
+
+            // Handle connection errors
+            socket.on('connect_error', function(error) {
+                console.error('Connection error:', error);
+                updateStatus(false);
+            });
+
+            // Ping server periodically to keep connection alive
+            setInterval(function() {
+                if (socket && isConnected) {
+                    socket.emit('ping');
+                }
+            }, 30000); // Every 30 seconds
+        }
+
+        function disconnectFromServer() {
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+                isConnected = false;
+                updateStatus(false);
+            }
+        }
+
+        function updateStatus(connected) {
+            const indicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            const connectButton = document.getElementById('connectButton');
+            const disconnectButton = document.getElementById('disconnectButton');
+
+            if (connected) {
+                indicator.classList.add('connected');
+                statusText.textContent = 'Connected';
+                connectButton.style.display = 'none';
+                disconnectButton.style.display = 'inline-block';
+            } else {
+                indicator.classList.remove('connected');
+                statusText.textContent = 'Disconnected';
+                connectButton.style.display = 'inline-block';
+                disconnectButton.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
