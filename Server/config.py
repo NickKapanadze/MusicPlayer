@@ -20,7 +20,10 @@ class Settings:
     SEARCH_MAX_RESULTS = int(os.getenv('SEARCH_MAX_RESULTS', '50'))
     SEARCH_MAX_DURATION_RESULTS = int(os.getenv('SEARCH_MAX_DURATION_RESULTS', '1410'))  # in seconds
 
-
+    # Audio Processing
+    DOWNLOAD_AUDIO_FORMAT = os.getenv('AUDIO_FORMAT', 'flac')
+    DOWNLOAD_AUDIO_BITRATE = int(os.getenv('AUDIO_BITRATE', '192'))  # in kbps
+    DOWNLOAD_OUTPUT_PATH = os.getenv('OUTPUT_PATH', 'Storage/audio')
 
 # Global settings instance
 settings = Settings()

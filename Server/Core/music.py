@@ -100,14 +100,36 @@ class YouTubeDownloader:
     async def Download(youtube_id: str) -> dict:
         """Download a YouTube track by its ID."""
         # Placeholder for download logic
-        await asyncio.sleep(1)  # Simulate async operation
-        return {"status": "downloaded", "youtube_id": youtube_id}
+        result = await asyncio.get_event_loop().run_in_executor(
+            None,
+            lambda: YouTubeDownloader._sync_download(youtube_id)
+        )
+        return result
     
     @staticmethod
     def _sync_download(youtube_id: str) -> dict:
         """Synchronous download logic (placeholder)."""
         ydl_opts = {
-            "format": config.settings.DOWNLOAD_AUDIO_FORMAT,
-            "outtmpl"
+            "format": "bestaudio/best",
+            "outtmpl": config.settings.DOWNLOAD_OUTPUT_PATH + "/%(id)s.%(ext)s",
+            'http_headers': {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3',
+                'Referer': 'https://www.youtube.com/',
+                'Accept-Language': 'en-US,en;q=0.9',
+            },
+            'retries': 10,
+            'nocheckcertificate': True,
+            'postprocessors': [{
+                'key': 'FFmpegExtractAudio',
+                'preferredcodec': config.settings.DOWNLOAD_AUDIO_FORMAT,
+                'preferredquality': str(config.settings.DOWNLOAD_AUDIO_BITRATE),
+            }],
         }
+        
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([f"https://www.youtube.com/watch?v={youtube_id}"]) 
+        except Exception as e:
+            print(f"Error downloading YouTube video {youtube_id}: {e}")
+            return {"status": "error", "youtube_id": youtube_id, "error": str(e)}
         return {"status": "downloaded", "youtube_id": youtube_id}
