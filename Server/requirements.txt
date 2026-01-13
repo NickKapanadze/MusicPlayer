@@ -1,0 +1,5 @@
+fastapi
+uvicorn[standard]
+sentry-sdk
+pydantic
+yt-dlp
